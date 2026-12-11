@@ -458,8 +458,97 @@ class VintagePostcard(Theme):
         return c.final()
 
 
+def snowflake(c, cx, cy, size, color, width):
+    for k in range(6):
+        a = math.radians(60 * k + 90)
+        c.line([(cx, cy), (cx + size * math.cos(a), cy + size * math.sin(a))], color, width)
+        for frac in (0.45, 0.7):
+            bx, by = cx + size * frac * math.cos(a), cy + size * frac * math.sin(a)
+            branch = size * 0.28 * (1.2 - frac)
+            for side in (-1, 1):
+                b = a + side * math.radians(40)
+                c.line([(bx, by), (bx + branch * math.cos(b), by + branch * math.sin(b))], color, width)
+
+
+def holly_leaf(base, angle, length, width, spikes=4):
+    """Spiky holly leaf outline starting at its stem."""
+    a = math.radians(angle)
+    ux, uy = math.cos(a), math.sin(a)
+    nx, ny = -uy, ux
+    sides = []
+    for side in (1, -1):
+        points = []
+        for i in range(2 * spikes + 1):
+            t = i / (2 * spikes)
+            half = width * math.sin(math.pi * t) * (1.0 if i % 2 else 0.7)
+            points.append((base[0] + ux * length * t + side * nx * half,
+                           base[1] + uy * length * t + side * ny * half))
+        sides.append(points)
+    return sides[0] + sides[1][::-1]
+
+
+def holly_sprig(c, cx, cy, scale, turn):
+    dark, light, red, shine = (22, 92, 52), (40, 130, 72), (200, 20, 35), (255, 140, 140)
+    for angle in (turn - 35, turn + 35, turn + 180):
+        outline = holly_leaf((cx, cy), angle, 150 * scale, 48 * scale)
+        c.polygon(outline, fill=dark, outline=light, width=3)
+        a = math.radians(angle)
+        c.line([(cx, cy), (cx + 130 * scale * math.cos(a), cy + 130 * scale * math.sin(a))], light, 3)
+    for dx, dy in ((-16, -8), (16, -8), (0, 16)):
+        x, y = cx + dx * scale, cy + dy * scale
+        c.ellipse(x, y, 20 * scale, 20 * scale, fill=red)
+        c.ellipse(x - 6 * scale, y - 6 * scale, 5 * scale, 5 * scale, fill=shine)
+
+
+class ChristmasRedSnowflakes(Theme):
+    name = "noel-flocons-rouges"
+    photo = (150, 60, 1450, 815)
+    text1 = (420, 895, 910, 120)
+    text2 = (620, 1055, 510, 70)
+    config = {"footer_text1": "Joyeux Noël", "footer_text2": "25.12.2026",
+              "text_colors": ((255, 255, 255), (232, 199, 122)),
+              "text_fonts": ("GreatVibes-Regular.ttf", "Montserrat-SemiBold.ttf")}
+
+    def background(self, photos):
+        c = Canvas((150, 15, 28))
+        for r in range(1100, 0, -25):
+            t = 1 - r / 1100
+            c.ellipse(W / 2, H * 0.45, r * 1.25, r, fill=(int(120 + 75 * t), int(10 + 20 * t), int(22 + 15 * t)))
+        x, y, w, h = self.photo
+        rnd = random.Random(12)
+        for _ in range(500):
+            sx, sy = rnd.uniform(0, W), rnd.uniform(0, H)
+            if x - 30 < sx < x + w + 30 and y - 30 < sy < y + h + 30:
+                continue
+            r = rnd.uniform(1.5, 4)
+            c.ellipse(sx, sy, r, r, fill=(255, 235, 235))
+        for sx, sy, size in ((75, 140, 40), (W - 70, 300, 36), (60, 560, 30), (W - 60, 690, 44),
+                             (70, 380, 26), (W - 75, 500, 24), (460, 1130, 22), (W - 460, 1125, 26)):
+            snowflake(c, sx, sy, size, (255, 240, 240), 3)
+        gold = (232, 199, 122)
+        c.rect(x - 16, y - 16, x + w + 16, y + h + 16, fill=(250, 246, 240))
+        c.rect(x - 7, y - 7, x + w + 7, y + h + 7, outline=gold, width=3)
+        c.line([(560, 1045), (1190, 1045)], gold, 2)
+        for sx in (540, 1210):
+            c.polygon(star(sx, 1045, 14, 6), fill=gold)
+        return c.final()
+
+    def overlays(self):
+        c = Canvas((0, 0, 0, 0), "RGBA")
+        holly_sprig(c, 175, 1000, 1.0, -20)
+        holly_sprig(c, W - 175, 1000, 1.0, 200)
+        holly_sprig(c, self.photo[0] + 10, self.photo[1] + 10, 0.6, 45)
+        holly_sprig(c, self.photo[0] + self.photo[2] - 10, self.photo[1] + 10, 0.6, 135)
+        image = c.final()
+        return [(image.crop((0, 880, 420, H)), 0, 880),
+                (image.crop((W - 420, 880, W, H)), W - 420, 880),
+                (image.crop((60, 0, 300, 200)), 60, 0),
+                (image.crop((W - 300, 0, W - 60, 200)), W - 300, 0)]
+
+
 THEMES = [Hollywood(), BirthdayBlackGold(), ArtDecoBlueGold(), WeddingPinkHeart(),
-          WeddingBeigeFloral(), WeddingFloralGold(), WeddingMauve(), VintagePostcard()]
+          WeddingBeigeFloral(), WeddingFloralGold(), WeddingMauve(), VintagePostcard(),
+          ChristmasRedSnowflakes()]
 
 
 # --- draw.io output --------------------------------------------------------
